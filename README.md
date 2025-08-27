@@ -1,61 +1,45 @@
 # Research Help - Academic Research Assistant
 
-A comprehensive web application built with Next.js to help researchers streamline their workflow with literature search, reference management, and collaboration tools.
+A privacy-first, local research assistant built with Next.js to help researchers streamline their workflow with literature search, reference management, and data organization. All your research data stays on your machine.
 
 ## Features
 
-### MVP Features ✅
-- **ORCID Authentication** - Secure login with your academic identity
-- **Literature Search** - Search PubMed for academic papers and research articles
-- **Reference Management** - Save, organize, and manage your research references
-- **Citation Formatting** - Generate citations in APA, MLA, Chicago, Harvard, and Vancouver styles
-- **Export Capabilities** - Export references in BibTeX format and copy formatted citations
-- **Responsive Design** - Works seamlessly on desktop, tablet, and mobile devices
+### Core Features ✅
+- **🔍 Literature Search** - Search PubMed and Google Scholar for academic papers
+- **📚 Reference Management** - Save, organize, and manage your research references locally
+- **📝 Citation Formatting** - Generate citations in APA, MLA, Chicago, Harvard, and Vancouver styles
+- **📁 Export Capabilities** - Export references in BibTeX, JSON, CSV, and formatted text
+- **💾 Data Backup/Import** - Full backup and restore capabilities for your research data
+- **📱 Offline Support** - Core features work without internet connection
+- **🎨 Responsive Design** - Works seamlessly on desktop, tablet, and mobile devices
+- **🔒 Privacy-First** - All research data stored locally, no external databases
+- **⚡ No Authentication** - Start using immediately, no sign-up required
 
 ### Coming Soon 🚧
-- **Project Management** - Organize research into collaborative projects
-- **Google Scholar Integration** - Extended literature search capabilities
-- **AI Research Assistant** - ChatGPT integration for research assistance
-- **Data Analysis Tools** - Statistical calculators and visualization
-- **Advanced Collaboration** - Team features and sharing capabilities
+- **📊 Project Management** - Organize research into collaborative projects
+- **🤖 AI Research Assistant** - ChatGPT integration for research assistance
+- **📈 Data Analysis Tools** - Statistical calculators and visualization
+- **🌐 Enhanced Collaboration** - Import/export for team collaboration
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15, React 18, TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes, Prisma ORM
-- **Database**: PostgreSQL
-- **Authentication**: NextAuth.js with ORCID OAuth
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS v4
+- **Backend**: Next.js API Routes (for external API proxying)
+- **Storage**: Browser localStorage (all data stays local)
+- **Authentication**: None required - instant access
 - **UI Components**: Heroicons, Headless UI
-- **External APIs**: PubMed E-utilities
+- **External APIs**: PubMed E-utilities, Google Scholar (mock)
+- **Offline**: Service Worker for offline functionality
 
 ## Prerequisites
 
 Before running this application, make sure you have:
 
 - Node.js 18+ installed
-- PostgreSQL database (local or hosted)
-- ORCID OAuth application credentials
 
-## Environment Setup
+## Getting Started
 
-1. Copy the environment template:
-   ```bash
-   cp env.example .env.local
-   ```
-
-2. Fill in your environment variables in `.env.local`:
-   ```env
-   # Database
-   DATABASE_URL="postgresql://username:password@localhost:5432/research_help_db"
-
-   # NextAuth.js
-   NEXTAUTH_URL=http://localhost:3000
-   NEXTAUTH_SECRET=your-secret-key-here
-
-   # ORCID OAuth (Register at https://orcid.org/developer-tools)
-   ORCID_CLIENT_ID=your-orcid-client-id
-   ORCID_CLIENT_SECRET=your-orcid-client-secret
-   ```
+**No setup required!** This application works immediately without any configuration.
 
 ## Getting Started
 
@@ -66,44 +50,36 @@ Before running this application, make sure you have:
    npm install
    ```
 
-2. **Set up the database:**
-   ```bash
-   # Generate Prisma client
-   npx prisma generate
-
-   # Run database migrations
-   npx prisma migrate dev --name init
-
-   # (Optional) Seed the database
-   npx prisma db seed
-   ```
-
-3. **Start the development server:**
+2. **Start the development server:**
    ```bash
    npm run dev
    ```
 
-4. **Open your browser:**
+3. **Open your browser:**
    Visit [http://localhost:3000](http://localhost:3000)
 
-## ORCID OAuth Setup
+4. **Start researching immediately!**
 
-To enable ORCID authentication:
+That's it! No authentication, no database, no configuration needed - everything runs locally in your browser.
 
-1. Visit [ORCID Developer Tools](https://orcid.org/developer-tools)
-2. Register for a developer account
-3. Create a new OAuth application
-4. Set the redirect URI to: `http://localhost:3000/api/auth/callback/orcid`
-5. Copy the Client ID and Client Secret to your `.env.local`
+## Data Storage
 
-## Database Schema
+This application is designed with privacy in mind:
 
-The application uses these main entities:
+- **🔒 Local Storage Only** - All your research data (references, notes, preferences) is stored in your browser's local storage
+- **🚫 No External Database** - No research data is sent to external servers
+- **🚫 No Authentication** - No sign-up, no accounts, no tracking
+- **💾 Full Control** - Export/import your data anytime in multiple formats (JSON, CSV, BibTeX)
+- **🔄 Portable** - Take your data anywhere with the export/import feature
 
-- **User** - ORCID-authenticated researchers
-- **Reference** - Saved research papers and articles
-- **Project** - Research project organization (coming soon)
-- **Note** - Project notes and annotations (coming soon)
+## Local Data Structure
+
+Your research data includes:
+
+- **References** - Saved research papers and articles from PubMed and Google Scholar
+- **User Preferences** - Citation styles, UI preferences  
+- **Search History** - Recent searches (stored locally)
+- **Export/Import** - Full backup and restore capabilities
 
 ## API Endpoints
 

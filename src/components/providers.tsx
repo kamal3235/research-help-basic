@@ -2,7 +2,6 @@
 
 import { createContext, useContext, ReactNode } from "react";
 
-// Simple context that always assumes user is "logged in"
 interface AppContextType {
   isReady: boolean;
 }
@@ -13,11 +12,18 @@ const AppContext = createContext<AppContextType>({
 
 export const useApp = () => useContext(AppContext);
 
-// For backward compatibility, create a simple user hook
+// Simple user hook that always returns a default user (no auth needed)
 export const useUser = () => ({
-  user: { id: "local-user", name: "Researcher" },
-  setUser: () => {},
+  user: { 
+    id: "local-user", 
+    name: "Researcher",
+    email: "researcher@local.dev",
+    picture: "https://via.placeholder.com/100x100/3B82F6/FFFFFF?text=R"
+  },
   isLoading: false,
+  signIn: () => console.log("No authentication required"),
+  signOut: () => console.log("No authentication required"),
+  isSignedIn: true,
 });
 
 interface ProvidersProps {

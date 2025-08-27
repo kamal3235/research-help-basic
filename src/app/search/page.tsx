@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   MagnifyingGlassIcon, 
   BookmarkIcon, 
-  ArrowTopRightOnSquareIcon,
-  ClockIcon,
-  UserIcon
+  ArrowTopRightOnSquareIcon, 
+  ClockIcon, 
+  UserIcon,
+  ChartBarIcon
 } from "@heroicons/react/24/outline";
 import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
 import type { PubMedArticle, PubMedSearchResult } from "@/lib/pubmed";
 import type { GoogleScholarArticle, GoogleScholarSearchResult } from "@/lib/google-scholar";
+import { storage } from "@/lib/local-storage";
 
 type SearchResult = PubMedSearchResult | GoogleScholarSearchResult;
 type Article = PubMedArticle | GoogleScholarArticle;
@@ -23,10 +25,30 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedReferences, setSavedReferences] = useState<Set<string>>(new Set());
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  // Handle online/offline status
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
+
+    if (!isOnline) {
+      setError('You are currently offline. Please connect to the internet to search for new papers.');
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -59,20 +81,19 @@ export default function SearchPage() {
     }
   };
 
-  const saveReference = (article: PubMedArticle) => {
+  const saveReference = (article: Article) => {
     try {
       // Save to localStorage using our local storage manager
-      const { storage } = require('@/lib/local-storage');
       
       storage.saveReference({
         title: article.title,
         authors: article.authors,
         journal: article.journal,
         year: article.year,
-        doi: article.doi,
-        pmid: article.pmid,
+        doi: 'doi' in article ? article.doi : undefined,
+        pmid: 'pmid' in article ? article.pmid : undefined,
         url: article.url,
-        abstract: article.abstract,
+        abstract: 'abstract' in article ? article.abstract : undefined,
         keywords: article.keywords || [],
       });
 
@@ -83,6 +104,28 @@ export default function SearchPage() {
     }
   };
 
+  const saveUrlToDashboard = (article: Article) => {
+    const result = confirm(`Add "${article.title}" URL to your dashboard for easy access?`);
+    if (result) {
+      try {
+        const source = 'pmid' in article ? 'pubmed' : 'google-scholar';
+        
+        storage.saveUrl({
+          title: article.title,
+          url: article.url,
+          description: `${article.authors.join(', ')} - ${article.journal || 'Unknown Journal'} (${article.year || 'No date'})`,
+          source: source as 'pubmed' | 'google-scholar',
+          tags: article.keywords || []
+        });
+        
+        alert('URL added to dashboard successfully!');
+      } catch (error) {
+        console.error('Failed to save URL:', error);
+        alert('Failed to save URL to dashboard');
+      }
+    }
+  };
+
 
 
   return (
@@ -90,7 +133,7 @@ export default function SearchPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Literature Search</h1>
         <p className="text-gray-600">
-          Search PubMed for academic papers and research articles
+          Search PubMed and Google Scholar for academic papers and research articles
         </p>
       </div>
 
@@ -111,10 +154,10 @@ export default function SearchPage() {
           </div>
           <button
             type="submit"
-            disabled={loading || !query.trim()}
+            disabled={loading || !query.trim() || !isOnline}
             className="px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {loading ? 'Searching...' : 'Search'}
+            {loading ? 'Searching...' : !isOnline ? 'Offline' : 'Search'}
           </button>
         </div>
       </form>
@@ -126,20 +169,51 @@ export default function SearchPage() {
         </div>
       )}
 
+      {/* Results Tabs */}
+      {(pubmedResults || scholarResults) && (
+        <div className="mb-6">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8">
+              <button
+                onClick={() => setActiveTab('pubmed')}
+                className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  activeTab === 'pubmed'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                PubMed ({pubmedResults?.articles.length || 0})
+              </button>
+              <button
+                onClick={() => setActiveTab('scholar')}
+                className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  activeTab === 'scholar'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Google Scholar ({scholarResults?.articles.length || 0})
+              </button>
+            </nav>
+          </div>
+        </div>
+      )}
+
       {/* Results */}
-      {results && (
+      {((activeTab === 'pubmed' && pubmedResults) || (activeTab === 'scholar' && scholarResults)) && (
         <div>
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-gray-900">
-              Found {results.total.toLocaleString()} results for "{results.query}"
+              {activeTab === 'pubmed' ? 'PubMed Results' : 'Google Scholar Results'} - 
+              Found {(activeTab === 'pubmed' ? pubmedResults?.total : scholarResults?.total)?.toLocaleString() || 0} results for "{query}"
             </h2>
             <p className="text-gray-600 mt-1">
-              Showing {results.articles.length} articles
+              Showing {(activeTab === 'pubmed' ? pubmedResults?.articles.length : scholarResults?.articles.length) || 0} articles
             </p>
           </div>
 
           <div className="space-y-6">
-            {results.articles.map((article) => (
+            {(activeTab === 'pubmed' ? pubmedResults?.articles : scholarResults?.articles)?.map((article) => (
               <div
                 key={article.id}
                 className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow"
@@ -179,14 +253,24 @@ export default function SearchPage() {
                     </p>
 
                     <div className="flex items-center space-x-4 text-sm">
-                      <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded">
-                        PMID: {article.pmid}
-                      </span>
-                      {article.doi && (
+                      {'pmid' in article && article.pmid && (
+                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded">
+                          PMID: {article.pmid}
+                        </span>
+                      )}
+                      {'doi' in article && article.doi && (
                         <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded">
                           DOI: {article.doi}
                         </span>
                       )}
+                      {'citedBy' in article && article.citedBy && (
+                        <span className="bg-green-100 text-green-800 px-2 py-1 rounded">
+                          Cited by: {article.citedBy}
+                        </span>
+                      )}
+                      <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded">
+                        {activeTab === 'pubmed' ? 'PubMed' : 'Google Scholar'}
+                      </span>
                     </div>
                   </div>
 
@@ -218,13 +302,21 @@ export default function SearchPage() {
                         </>
                       )}
                     </button>
+
+                    <button
+                      onClick={() => saveUrlToDashboard(article)}
+                      className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                      <ChartBarIcon className="h-4 w-4 mr-1" />
+                      Add to Dashboard
+                    </button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {results.articles.length === 0 && (
+          {((activeTab === 'pubmed' ? pubmedResults?.articles.length : scholarResults?.articles.length) || 0) === 0 && (
             <div className="text-center py-12">
               <MagnifyingGlassIcon className="mx-auto h-12 w-12 text-gray-400" />
               <h3 className="mt-2 text-sm font-medium text-gray-900">No results found</h3>
@@ -237,12 +329,12 @@ export default function SearchPage() {
       )}
 
       {/* Initial State */}
-      {!results && !loading && (
+      {!pubmedResults && !scholarResults && !loading && (
         <div className="text-center py-12">
           <MagnifyingGlassIcon className="mx-auto h-12 w-12 text-gray-400" />
           <h3 className="mt-2 text-sm font-medium text-gray-900">Start your search</h3>
           <p className="mt-1 text-sm text-gray-500">
-            Enter keywords to search for academic papers in PubMed.
+            Enter keywords to search for academic papers in PubMed and Google Scholar.
           </p>
         </div>
       )}

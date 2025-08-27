@@ -60,18 +60,108 @@ export default function ReferencesPage() {
     // You could add a toast notification here
   };
 
-  const exportSelected = (format: 'bibtex' | 'text') => {
+  const exportSelected = (format: 'bibtex' | 'text' | 'json' | 'csv') => {
     const selectedRefs = references.filter(ref => selectedReferences.has(ref.id));
     
-    if (format === 'bibtex') {
-      const bibtex = CitationFormatter.exportBibTeX(selectedRefs);
-      copyToClipboard(bibtex);
-    } else {
-      const citations = selectedRefs.map(ref => 
-        CitationFormatter.format(ref, selectedStyle)
-      ).join('\n\n');
-      copyToClipboard(citations);
+    if (selectedRefs.length === 0) {
+      alert('Please select some references to export');
+      return;
     }
+
+    let content = '';
+    let filename = '';
+    let mimeType = '';
+
+    switch (format) {
+      case 'bibtex':
+        content = CitationFormatter.exportBibTeX(selectedRefs);
+        filename = 'references.bib';
+        mimeType = 'text/plain';
+        break;
+        
+      case 'text':
+        content = selectedRefs.map(ref => 
+          CitationFormatter.format(ref, selectedStyle)
+        ).join('\n\n');
+        filename = `references_${selectedStyle.toLowerCase()}.txt`;
+        mimeType = 'text/plain';
+        break;
+        
+      case 'json':
+        content = JSON.stringify(selectedRefs, null, 2);
+        filename = 'references.json';
+        mimeType = 'application/json';
+        break;
+        
+      case 'csv':
+        const csvHeaders = 'Title,Authors,Journal,Year,DOI,PMID,URL';
+        const csvRows = selectedRefs.map(ref => [
+          `"${ref.title.replace(/"/g, '""')}"`,
+          `"${ref.authors.join('; ').replace(/"/g, '""')}"`,
+          `"${ref.journal || ''}".replace(/"/g, '""')`,
+          ref.year || '',
+          ref.doi || '',
+          ref.pmid || '',
+          ref.url || ''
+        ].join(','));
+        content = [csvHeaders, ...csvRows].join('\n');
+        filename = 'references.csv';
+        mimeType = 'text/csv';
+        break;
+    }
+
+    // Download file
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const exportAllData = () => {
+    const { storage } = require('@/lib/local-storage');
+    const allData = storage.exportAllData();
+    
+    const content = JSON.stringify(allData, null, 2);
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `research_help_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const importData = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string);
+        const { storage } = require('@/lib/local-storage');
+        
+        if (storage.importData(data)) {
+          fetchReferences();
+          alert('Data imported successfully!');
+        } else {
+          alert('Failed to import data. Please check the file format.');
+        }
+      } catch (error) {
+        alert('Invalid file format. Please select a valid JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+    
+    // Reset input
+    event.target.value = '';
   };
 
   const filteredReferences = references.filter(ref =>
@@ -111,10 +201,33 @@ export default function ReferencesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Reference Library</h1>
-        <p className="text-gray-600">
-          Manage your saved references and generate citations
-        </p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Reference Library</h1>
+            <p className="text-gray-600">
+              Manage your saved references and generate citations
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={exportAllData}
+              className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              <DocumentDuplicateIcon className="h-4 w-4 mr-2" />
+              Backup All Data
+            </button>
+            <label className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer">
+              <DocumentDuplicateIcon className="h-4 w-4 mr-2" />
+              Import Data
+              <input
+                type="file"
+                accept=".json"
+                onChange={importData}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
       </div>
 
       {/* Search and Filter Bar */}
@@ -157,20 +270,34 @@ export default function ReferencesPage() {
               <span className="text-sm text-gray-600">
                 {selectedReferences.size} reference{selectedReferences.size !== 1 ? 's' : ''} selected
               </span>
-              <div className="flex space-x-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => exportSelected('text')}
                   className="inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
                 >
                   <DocumentDuplicateIcon className="h-4 w-4 mr-1" />
-                  Copy Citations
+                  Download Citations
                 </button>
                 <button
                   onClick={() => exportSelected('bibtex')}
                   className="inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
                 >
                   <DocumentDuplicateIcon className="h-4 w-4 mr-1" />
-                  Export BibTeX
+                  Download BibTeX
+                </button>
+                <button
+                  onClick={() => exportSelected('csv')}
+                  className="inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                >
+                  <DocumentDuplicateIcon className="h-4 w-4 mr-1" />
+                  Download CSV
+                </button>
+                <button
+                  onClick={() => exportSelected('json')}
+                  className="inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                >
+                  <DocumentDuplicateIcon className="h-4 w-4 mr-1" />
+                  Download JSON
                 </button>
                 <button
                   onClick={deselectAll}

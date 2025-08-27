@@ -15,9 +15,10 @@ import {
 
 export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, setUser, isLoading } = useUser();
+  // No auth needed anymore - keeping for consistency
 
   const navigation = [
+    { name: "Setup Guide", href: "/welcome", icon: UserCircleIcon },
     { name: "Dashboard", href: "/dashboard", icon: AcademicCapIcon },
     { name: "Literature Search", href: "/search", icon: MagnifyingGlassIcon },
     { name: "References", href: "/references", icon: BookOpenIcon },
@@ -50,12 +51,12 @@ export function Navigation() {
             </div>
           </div>
 
-          <div className="hidden sm:ml-6 sm:flex sm:items-center">
-            <div className="flex items-center space-x-2">
-              <UserCircleIcon className="h-6 w-6 text-gray-400" />
-              <span className="text-sm text-gray-700">Local Research Session</span>
-            </div>
-          </div>
+                        <div className="hidden sm:ml-6 sm:flex sm:items-center">
+                <div className="flex items-center space-x-2">
+                  <UserCircleIcon className="h-6 w-6 text-gray-400" />
+                  <span className="text-sm text-gray-700">Research Help</span>
+                </div>
+              </div>
 
           <div className="sm:hidden flex items-center">
             <button
@@ -95,8 +96,10 @@ export function Navigation() {
           
           <div className="pt-4 pb-3 border-t border-gray-200">
             <div className="px-4 py-2">
-              <div className="text-base font-medium text-gray-800">Local Research Session</div>
-              <div className="text-sm font-medium text-gray-500">All data stored locally</div>
+              <div>
+                <div className="text-base font-medium text-gray-800">Research Help</div>
+                <div className="text-sm font-medium text-gray-500">Local research workspace</div>
+              </div>
             </div>
           </div>
         </div>

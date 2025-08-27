@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+// No auth imports needed anymore
 import {
   BookOpenIcon,
   MagnifyingGlassIcon,
@@ -21,6 +22,7 @@ interface DashboardStats {
 }
 
 export default function DashboardPage() {
+  // No auth needed anymore
   const [stats, setStats] = useState<DashboardStats>({
     totalReferences: 0,
     recentReferences: [],
@@ -131,7 +133,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div>
                           <h1 className="text-3xl font-bold mb-2">
-              Welcome back, Researcher!
+              Welcome to Research Help!
             </h1>
               <p className="text-blue-100 text-lg">
                 Ready to advance your research today?

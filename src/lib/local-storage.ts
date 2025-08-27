@@ -32,6 +32,38 @@ export interface Note {
   updatedAt: string;
 }
 
+export interface SavedUrl {
+  id: string;
+  title: string;
+  url: string;
+  description?: string;
+  source: 'pubmed' | 'google-scholar' | 'manual' | 'other';
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentLink {
+  id: string;
+  name: string;
+  path: string; // URL or local file path
+  type: 'google-docs' | 'word' | 'pdf' | 'latex' | 'other';
+  notes?: string;
+  projectId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  orcidId?: string;
+  institution?: string;
+  email?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export class LocalStorageManager {
   private static instance: LocalStorageManager;
   
@@ -154,12 +186,85 @@ export class LocalStorageManager {
     return newNote;
   }
 
+  // Saved URLs
+  getSavedUrls(): SavedUrl[] {
+    const data = localStorage.getItem('research-help-urls');
+    return data ? JSON.parse(data) : [];
+  }
+
+  saveUrl(url: Omit<SavedUrl, 'id' | 'createdAt' | 'updatedAt'>): SavedUrl {
+    const urls = this.getSavedUrls();
+    const newUrl: SavedUrl = {
+      ...url,
+      id: this.generateId(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    urls.push(newUrl);
+    localStorage.setItem('research-help-urls', JSON.stringify(urls));
+    return newUrl;
+  }
+
+  deleteUrl(id: string): boolean {
+    const urls = this.getSavedUrls();
+    const filtered = urls.filter(url => url.id !== id);
+    localStorage.setItem('research-help-urls', JSON.stringify(filtered));
+    return true;
+  }
+
+  // Document Links
+  getDocumentLinks(): DocumentLink[] {
+    const data = localStorage.getItem('research-help-documents');
+    return data ? JSON.parse(data) : [];
+  }
+
+  saveDocumentLink(doc: Omit<DocumentLink, 'id' | 'createdAt' | 'updatedAt'>): DocumentLink {
+    const docs = this.getDocumentLinks();
+    const newDoc: DocumentLink = {
+      ...doc,
+      id: this.generateId(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    docs.push(newDoc);
+    localStorage.setItem('research-help-documents', JSON.stringify(docs));
+    return newDoc;
+  }
+
+  deleteDocumentLink(id: string): boolean {
+    const docs = this.getDocumentLinks();
+    const filtered = docs.filter(doc => doc.id !== id);
+    localStorage.setItem('research-help-documents', JSON.stringify(filtered));
+    return true;
+  }
+
+  // User Profile
+  getUserProfile(): UserProfile | null {
+    const data = localStorage.getItem('research-help-profile');
+    return data ? JSON.parse(data) : null;
+  }
+
+  saveUserProfile(profile: Omit<UserProfile, 'id' | 'createdAt' | 'updatedAt'>): UserProfile {
+    const existingProfile = this.getUserProfile();
+    const newProfile: UserProfile = {
+      ...profile,
+      id: existingProfile?.id || 'user-profile',
+      createdAt: existingProfile?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem('research-help-profile', JSON.stringify(newProfile));
+    return newProfile;
+  }
+
   // Export/Import functionality
   exportAllData() {
     return {
       references: this.getReferences(),
       projects: this.getProjects(),
       notes: this.getNotes(),
+      urls: this.getSavedUrls(),
+      documents: this.getDocumentLinks(),
+      profile: this.getUserProfile(),
       exportDate: new Date().toISOString(),
       version: '1.0'
     };
@@ -176,6 +281,15 @@ export class LocalStorageManager {
       if (data.notes) {
         localStorage.setItem('research-help-notes', JSON.stringify(data.notes));
       }
+      if (data.urls) {
+        localStorage.setItem('research-help-urls', JSON.stringify(data.urls));
+      }
+      if (data.documents) {
+        localStorage.setItem('research-help-documents', JSON.stringify(data.documents));
+      }
+      if (data.profile) {
+        localStorage.setItem('research-help-profile', JSON.stringify(data.profile));
+      }
       return true;
     } catch (error) {
       console.error('Failed to import data:', error);
@@ -187,6 +301,9 @@ export class LocalStorageManager {
     localStorage.removeItem('research-help-references');
     localStorage.removeItem('research-help-projects');
     localStorage.removeItem('research-help-notes');
+    localStorage.removeItem('research-help-urls');
+    localStorage.removeItem('research-help-documents');
+    localStorage.removeItem('research-help-profile');
     localStorage.removeItem('research-help-user');
   }
 
